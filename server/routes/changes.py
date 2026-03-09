@@ -69,7 +69,7 @@ async def list_changes(request: Request, status: str = "pending"):
         rows = await db.fetch(
             """SELECT id, catalog_name, schema_name, item_name, item_type, parent,
                       current_description, proposed_description, steward_email,
-                      status, created_at, reviewed_at
+                      status, created_at, reviewed_at, reviewed_by
                FROM staged_changes
                WHERE status = $1
                ORDER BY created_at DESC""",
@@ -79,7 +79,7 @@ async def list_changes(request: Request, status: str = "pending"):
         rows = await db.fetch(
             """SELECT id, catalog_name, schema_name, item_name, item_type, parent,
                       current_description, proposed_description, steward_email,
-                      status, created_at, reviewed_at
+                      status, created_at, reviewed_at, reviewed_by
                FROM staged_changes
                WHERE steward_email = $1 AND status = $2
                ORDER BY created_at DESC""",
@@ -102,6 +102,7 @@ async def list_changes(request: Request, status: str = "pending"):
             "status": r["status"],
             "created_at": str(r["created_at"]),
             "reviewed_at": str(r["reviewed_at"]) if r["reviewed_at"] else None,
+            "reviewed_by": r["reviewed_by"],
         }
         for r in rows
     ]
@@ -155,13 +156,13 @@ async def review_change(request: Request, change_id: int, body: ReviewRequest):
             raise HTTPException(status_code=500, detail="Failed to update data_dict")
 
         await db.execute(
-            "UPDATE staged_changes SET status = 'accepted', reviewed_at = NOW() WHERE id = $1",
-            change_id,
+            "UPDATE staged_changes SET status = 'accepted', reviewed_at = NOW(), reviewed_by = $2 WHERE id = $1",
+            change_id, email,
         )
-        return {"success": True, "action": "accepted"}
+        return {"success": True, "action": "accepted", "reviewed_by": email}
     else:
         await db.execute(
-            "UPDATE staged_changes SET status = 'rejected', reviewed_at = NOW() WHERE id = $1",
-            change_id,
+            "UPDATE staged_changes SET status = 'rejected', reviewed_at = NOW(), reviewed_by = $2 WHERE id = $1",
+            change_id, email,
         )
-        return {"success": True, "action": "rejected"}
+        return {"success": True, "action": "rejected", "reviewed_by": email}
