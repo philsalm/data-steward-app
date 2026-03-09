@@ -144,7 +144,8 @@ async def init_tables():
             steward_email VARCHAR(255),
             status VARCHAR(20) DEFAULT 'pending',
             created_at TIMESTAMP DEFAULT NOW(),
-            reviewed_at TIMESTAMP
+            reviewed_at TIMESTAMP,
+            reviewed_by VARCHAR(255)
         )
     """)
     await db.execute("""
